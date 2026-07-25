@@ -491,10 +491,18 @@ AuroraBroadcastProcessorEditor::AuroraBroadcastProcessorEditor(AuroraBroadcastPr
     setResizable(true, true);
     setResizeLimits(config::minimumWidth, config::minimumHeight, config::maximumWidth, config::maximumHeight);
     const auto state = p.parameters.state;
-    setSize(juce::jlimit(config::minimumWidth, config::maximumWidth,
-                         static_cast<int>(state.getProperty("editorWidth", config::defaultWidth))),
-            juce::jlimit(config::minimumHeight, config::maximumHeight,
-                         static_cast<int>(state.getProperty("editorHeight", config::defaultHeight))));
+    const auto safeSize = largestSafeEditorSize();
+    const auto savedWidth = juce::jlimit(config::minimumWidth, config::maximumWidth,
+                                         static_cast<int>(state.getProperty("editorWidth", config::defaultWidth)));
+    const auto savedHeight = juce::jlimit(config::minimumHeight, config::maximumHeight,
+                                          static_cast<int>(state.getProperty("editorHeight", config::defaultHeight)));
+    restoreWidth = juce::jlimit(config::minimumWidth, config::maximumWidth,
+                                static_cast<int>(state.getProperty("editorRestoreWidth", savedWidth)));
+    restoreHeight = juce::jlimit(config::minimumHeight, config::maximumHeight,
+                                 static_cast<int>(state.getProperty("editorRestoreHeight", savedHeight)));
+    maximizedMode = static_cast<bool>(state.getProperty("editorMaximized", false));
+    setSize(maximizedMode ? safeSize.x : juce::jmin(savedWidth, safeSize.x),
+            maximizedMode ? safeSize.y : juce::jmin(savedHeight, safeSize.y));
 
     title.setText(juce::String(config::productName).toUpperCase(), juce::dontSendNotification);
     title.setFont(juce::FontOptions(21.0f, juce::Font::bold));
@@ -522,6 +530,8 @@ AuroraBroadcastProcessorEditor::AuroraBroadcastProcessorEditor(AuroraBroadcastPr
     aToB.setTooltip("Replace snapshot B with snapshot A.");
     bToA.setTooltip("Replace snapshot A with snapshot B.");
     advanced.setTooltip("Show or hide the detailed parameter controls.");
+    maximize.setComponentID("windowSizeButton");
+    maximize.setTooltip("Expand the editor to the largest safe size for this display, or restore its previous size.");
     info.setTooltip("Show product information and version.");
     bypass.setTooltip("Bypass all processing with latency compensation.");
 
@@ -529,11 +539,12 @@ AuroraBroadcastProcessorEditor::AuroraBroadcastProcessorEditor(AuroraBroadcastPr
     advanced.setClickingTogglesState(true);
     advanced.setToggleState(advancedMode, juce::dontSendNotification);
     advanced.setButtonText(advancedMode ? "Hide Controls" : "Show Controls");
+    updateWindowSizeButton();
     aButton.setClickingTogglesState(true);
     bButton.setClickingTogglesState(true);
     juce::Component* components[] { &title, &presetLabel, &compareLabel, &presetBox, &previous, &next,
                                     &save, &saveAs, &aButton, &bButton, &aToB, &bToA, &reset,
-                                    &advanced, &info, &bypass, &spectrum, &controlStripDisplay,
+                                    &advanced, &maximize, &info, &bypass, &spectrum, &controlStripDisplay,
                                     &meterDisplay, &viewport, &footer };
     for (auto* component : components) addAndMakeVisible(component);
 
@@ -579,6 +590,7 @@ AuroraBroadcastProcessorEditor::AuroraBroadcastProcessorEditor(AuroraBroadcastPr
         processor.parameters.state.setProperty("advancedView", advancedMode, nullptr);
         resized();
     };
+    maximize.onClick = [this] { toggleMaximized(); };
     info.onClick = []
     {
         juce::AlertWindow::showMessageBoxAsync(
@@ -686,6 +698,9 @@ AuroraBroadcastProcessorEditor::~AuroraBroadcastProcessorEditor()
     processor.engine().setAnalyzerConsumerActive(false);
     processor.parameters.state.setProperty("editorWidth", getWidth(), nullptr);
     processor.parameters.state.setProperty("editorHeight", getHeight(), nullptr);
+    processor.parameters.state.setProperty("editorRestoreWidth", restoreWidth, nullptr);
+    processor.parameters.state.setProperty("editorRestoreHeight", restoreHeight, nullptr);
+    processor.parameters.state.setProperty("editorMaximized", maximizedMode, nullptr);
     setLookAndFeel(nullptr);
 }
 
@@ -722,6 +737,52 @@ void AuroraBroadcastProcessorEditor::addChoice(const char* id, const juce::Strin
     choices.push_back(std::move(control));
 }
 
+juce::Point<int> AuroraBroadcastProcessorEditor::largestSafeEditorSize() const
+{
+    auto width = config::maximumWidth;
+    auto height = config::maximumHeight;
+    const auto& displays = juce::Desktop::getInstance().getDisplays();
+    auto* display = displays.getDisplayForRect(getScreenBounds());
+    if (display == nullptr) display = displays.getPrimaryDisplay();
+    if (display != nullptr)
+    {
+        const auto available = display->userBounds.getLargestIntegerWithin().reduced(24, 48);
+        width = juce::jlimit(config::minimumWidth, config::maximumWidth, available.getWidth());
+        height = juce::jlimit(config::minimumHeight, config::maximumHeight, available.getHeight());
+    }
+    return {width, height};
+}
+
+void AuroraBroadcastProcessorEditor::updateWindowSizeButton()
+{
+    maximize.setButtonText(maximizedMode ? "Restore Size" : "Maximize");
+    maximize.setTooltip(maximizedMode
+                            ? "Restore the editor to its previous window size."
+                            : "Expand the editor to the largest safe size for this display.");
+}
+
+void AuroraBroadcastProcessorEditor::toggleMaximized()
+{
+    if (!maximizedMode)
+    {
+        restoreWidth = juce::jlimit(config::minimumWidth, config::maximumWidth, getWidth());
+        restoreHeight = juce::jlimit(config::minimumHeight, config::maximumHeight, getHeight());
+        processor.parameters.state.setProperty("editorRestoreWidth", restoreWidth, nullptr);
+        processor.parameters.state.setProperty("editorRestoreHeight", restoreHeight, nullptr);
+        maximizedMode = true;
+        const auto size = largestSafeEditorSize();
+        setSize(size.x, size.y);
+    }
+    else
+    {
+        maximizedMode = false;
+        const auto safeSize = largestSafeEditorSize();
+        setSize(juce::jmin(restoreWidth, safeSize.x), juce::jmin(restoreHeight, safeSize.y));
+    }
+    processor.parameters.state.setProperty("editorMaximized", maximizedMode, nullptr);
+    updateWindowSizeButton();
+}
+
 void AuroraBroadcastProcessorEditor::paint(juce::Graphics& g)
 {
     juce::ColourGradient background(colours::backgroundTop, 0.0f, 0.0f,
@@ -742,6 +803,13 @@ void AuroraBroadcastProcessorEditor::resized()
 {
     processor.parameters.state.setProperty("editorWidth", getWidth(), nullptr);
     processor.parameters.state.setProperty("editorHeight", getHeight(), nullptr);
+    if (!maximizedMode && getWidth() >= config::minimumWidth && getHeight() >= config::minimumHeight)
+    {
+        restoreWidth = getWidth();
+        restoreHeight = getHeight();
+        processor.parameters.state.setProperty("editorRestoreWidth", restoreWidth, nullptr);
+        processor.parameters.state.setProperty("editorRestoreHeight", restoreHeight, nullptr);
+    }
 
     auto area = getLocalBounds().reduced(12);
     auto header = area.removeFromTop(146).reduced(12, 8);
@@ -759,6 +827,7 @@ void AuroraBroadcastProcessorEditor::resized()
     };
     info.setBounds(takeRight(titleRow, 82));
     bypass.setBounds(takeRight(titleRow, 122));
+    maximize.setBounds(takeRight(titleRow, 126));
     advanced.setBounds(takeRight(titleRow, 154));
     title.setBounds(titleRow);
 
@@ -826,7 +895,7 @@ bool AuroraBroadcastProcessorEditor::isLayoutValidForTesting() const noexcept
     const auto local = getLocalBounds();
     const juce::Component* headerComponents[] { &title, &presetLabel, &compareLabel, &presetBox, &previous,
                                                 &next, &save, &saveAs, &aButton, &bButton, &aToB, &bToA,
-                                                &reset, &advanced, &info, &bypass };
+                                                &reset, &advanced, &maximize, &info, &bypass };
     for (size_t firstIndex = 0; firstIndex < std::size(headerComponents); ++firstIndex)
     {
         const auto* first = headerComponents[firstIndex];

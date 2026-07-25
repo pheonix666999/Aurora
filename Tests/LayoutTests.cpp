@@ -25,7 +25,26 @@ public:
             expect(editor.isLayoutValidForTesting(),
                    "Invalid layout at " + juce::String(size.x) + " x " + juce::String(size.y));
         }
-
+        beginTest("Maximize button expands and restores the editor");
+        auto windowProcessor = std::make_unique<aurora::AuroraBroadcastProcessor>();
+        auto windowEditor = std::make_unique<aurora::AuroraBroadcastProcessorEditor>(*windowProcessor);
+        auto* windowSizeButton = dynamic_cast<juce::TextButton*>(
+            windowEditor->findChildWithID("windowSizeButton"));
+        expect(windowSizeButton != nullptr);
+        if (windowSizeButton != nullptr)
+        {
+            const auto originalSize = juce::Point<int>{windowEditor->getWidth(), windowEditor->getHeight()};
+            expectEquals(windowSizeButton->getButtonText(), juce::String{"Maximize"});
+            windowSizeButton->onClick();
+            expectEquals(windowSizeButton->getButtonText(), juce::String{"Restore Size"});
+            expect(windowEditor->getWidth() >= originalSize.x || windowEditor->getHeight() >= originalSize.y);
+            expect(windowEditor->isLayoutValidForTesting());
+            windowSizeButton->onClick();
+            expectEquals(windowSizeButton->getButtonText(), juce::String{"Maximize"});
+            expectEquals(windowEditor->getWidth(), originalSize.x);
+            expectEquals(windowEditor->getHeight(), originalSize.y);
+            expect(windowEditor->isLayoutValidForTesting());
+        }
         beginTest("Spectrum-only view remains valid at minimum size");
         aurora::AuroraBroadcastProcessor compactProcessor;
         compactProcessor.parameters.state.setProperty("advancedView", false, nullptr);

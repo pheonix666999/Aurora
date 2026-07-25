@@ -15,11 +15,10 @@ inline constexpr auto juceVersion = AURORA_JUCE_VERSION_STRING;
 inline constexpr auto website = "https://example.invalid/aurora-bp";
 inline constexpr auto supportEmail = "support@example.invalid";
 inline constexpr auto copyright = "Copyright (c) 2026 Ammar Audio Labs";
-inline constexpr int defaultWidth = 1180;
-inline constexpr int defaultHeight = 760;
+inline constexpr int defaultWidth = 1440;
+inline constexpr int defaultHeight = 900;
 inline constexpr int minimumWidth = 960;
 inline constexpr int minimumHeight = 620;
-inline constexpr int maximumWidth = 1600;
-inline constexpr int maximumHeight = 1000;
+inline constexpr int maximumWidth = 2560;
+inline constexpr int maximumHeight = 1600;
 }
-

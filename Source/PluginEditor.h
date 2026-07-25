@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "Config/ProductConfig.h"
 #include "UI/AuroraLookAndFeel.h"
 #include "UI/SpectrumEQComponent.h"
 
@@ -109,13 +110,16 @@ private:
     void selectRelativePreset(int);
     void savePreset();
     void saveAsPreset();
+    void toggleMaximized();
+    juce::Point<int> largestSafeEditorSize() const;
+    void updateWindowSizeButton();
 
     AuroraBroadcastProcessor& processor;
     AuroraLookAndFeel lookAndFeel;
     juce::Label title, presetLabel, compareLabel, footer;
     juce::TextButton previous{"Previous"}, next{"Next"}, save{"Save"}, saveAs{"Export..."};
     juce::TextButton aButton{"Snapshot A"}, bButton{"Snapshot B"}, aToB{"Copy A to B"}, bToA{"Copy B to A"};
-    juce::TextButton reset{"Reset Preset"}, advanced{"Hide Controls"}, info{"About"};
+    juce::TextButton reset{"Reset Preset"}, advanced{"Hide Controls"}, maximize{"Maximize"}, info{"About"};
     juce::ComboBox presetBox;
     juce::ToggleButton bypass{"Global Bypass"};
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment;
@@ -131,5 +135,8 @@ private:
     std::vector<std::unique_ptr<ChoiceControl>> choices;
     std::unique_ptr<juce::FileChooser> fileChooser;
     bool advancedMode{true};
+    bool maximizedMode{false};
+    int restoreWidth{config::defaultWidth};
+    int restoreHeight{config::defaultHeight};
 };
 }
