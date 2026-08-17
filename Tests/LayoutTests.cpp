@@ -62,6 +62,22 @@ public:
             expect(snapshot.getWidth() == size.x && snapshot.getHeight() == size.y);
             expect(snapshot.getPixelAt(size.x / 2, size.y / 2).getAlpha() > 0);
         }
+
+        beginTest("Arduino-style LED spectrum renders responsively");
+        auto ledSpectrum = std::make_unique<aurora::SpectrumEQComponent>(
+            processor.parameters,
+            processor.engine().inputAnalyzer(),
+            processor.engine().outputAnalyzer(),
+            [] { return 48000.0; });
+        for (const auto size : {juce::Point<int>{360, 220}, juce::Point<int>{760, 360}})
+        {
+            ledSpectrum->setSize(size.x, size.y);
+            const auto snapshot = ledSpectrum->createComponentSnapshot(ledSpectrum->getLocalBounds());
+            expect(snapshot.isValid());
+            expectEquals(snapshot.getWidth(), size.x);
+            expectEquals(snapshot.getHeight(), size.y);
+            expect(snapshot.getPixelAt(size.x / 2, size.y / 2).getAlpha() > 0);
+        }
     }
 };
 

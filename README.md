@@ -46,7 +46,7 @@ Major features include:
 - Input sanitization, DC blocking, and a 12 dB/octave high-pass filter.
 - Slow RMS automatic gain control with a silence gate and adjustable stereo linking.
 - Six interactive EQ bands: low shelf, four bell bands, and high shelf.
-- A live 4096-point input/output FFT spectrum.
+- A live 4096-point FFT rendered as an Arduino-style 24-band segmented LED spectrum with peak hold.
 - Three Linkwitz-Riley crossover points feeding four compressor bands.
 - Stereo-linked, soft-knee compression with per-band timing, makeup, mix, enable, and solo.
 - Harmonic density with drive, wet/dry mix, and tone.
@@ -155,17 +155,19 @@ All sound controls are exposed as host parameters and are saved in the plug-in s
 
 ### 2. Spectrum + Parametric EQ
 
-The large upper-left panel contains the live spectrum and the six numbered EQ nodes.
+The large upper-left panel combines an Arduino-style graphic equalizer display with the six numbered parametric-EQ nodes. The FFT is grouped into 24 logarithmic audio bands and drawn as individual LED segments: green for normal energy, amber for the upper range, and red near the top. Cyan markers hold recent peaks briefly so fast transients remain visible.
 
 - Drag a node horizontally to change its frequency.
 - Drag a node vertically to change its gain.
 - Use the mouse wheel after selecting a node to adjust Q.
 - Double-click a node to restore that band's default frequency and gain.
 - The green curve is the combined EQ response.
-- The muted trace is input spectrum and the cyan trace is output spectrum when **Spectrum Source** is set to both.
+- **Input** mode uses the full segmented display for the incoming signal.
+- **Output** mode uses the full segmented display for the processed signal.
+- **Input and Output** splits each frequency column: dimmer input LEDs on the left and brighter output LEDs on the right.
 - The analyzer uses the first/left input and output channel for visualization. It does not change the sound.
 
-The display covers 20 Hz to 20 kHz and -12 dB to +12 dB of EQ response. The detailed EQ controls below provide exact numeric entry, band enable switches, and master enable.
+The analyzer display spans approximately 30 Hz to 18 kHz with a -72 to 0 dB scale; the overlaid EQ response and nodes retain their -12 dB to +12 dB adjustment range. The detailed EQ controls below provide exact numeric entry, band enable switches, and master enable.
 
 ### 3. Control Strip Activity
 
@@ -349,7 +351,7 @@ Location: final detailed section.
 | Control | Range / default | Function |
 |---|---|---|
 | Enable Spectrum Analyzer | Off/On / On | Starts or stops live FFT capture and display. Audio processing is unaffected. |
-| Spectrum Source | Input, Output, or Input and Output / Both | Chooses which traces appear on the spectrum. |
+| Spectrum Source | Input, Output, or Input and Output / Both | Chooses whether the LED columns show input, output, or split input/output levels. |
 | Analyzer Smoothing | 0-100% / 65% | Controls visual averaging. Higher values create a steadier trace; this has no audio effect. |
 | Freeze Spectrum Display | Off/On / Off | Holds the current trace and stops new analyzer capture until released. |
 

@@ -1,7 +1,7 @@
 # Known limitations
 
-- No host or standalone binary has been tested yet; the build toolchain is unavailable.
-- VST3 validation is **VALIDATION NOT RUN — VALIDATOR UNAVAILABLE**.
+- Windows Release VST3 and standalone binaries build successfully and automated tests pass, but listening and named-host compatibility tests have not yet been performed.
+- VST3 validation is **VALIDATION NOT RUN - VALIDATOR UNAVAILABLE**.
 - RadioBOSS, NextKast, REAPER, and JUCE AudioPluginHost are not installed and are not claimed compatible.
 - VST2 and WinAmp DSP are not included.
 - The product is digital audio DSP, not RF equipment, a transmitter, FM stereo/RDS generator, or certified loudness/true-peak compliance equipment.

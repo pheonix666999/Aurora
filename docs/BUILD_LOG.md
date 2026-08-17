@@ -21,3 +21,12 @@
 - Updated `.gitignore`, attributes, artifact documentation, installation/build guidance, release steps, limitations, and third-party notices for both platforms.
 - Static validation: PowerShell AST parsing, Bash `-n`, Python byte-code compilation, JSON parsing, YAML parsing, and `git diff --check` passed. No Windows or macOS compiler build ran locally because the required native toolchains remain unavailable.
 - GitHub Actions: **NOT EXECUTED - NO GIT REMOTE IS CONFIGURED IN THIS WORKSPACE**.
+
+## 2026-08-17 current verification
+
+- Added the requested Arduino-style 24-band segmented LED FFT display with input, output, and split input/output modes; colour zones; peak hold; and the existing draggable six-band EQ overlay.
+- Confirmed the later client requirements remain implemented: responsive large editor, Maximize/Restore Size control, Control Strip Activity display, four compressor thresholds, AGC gate, limiter ceiling, low-end preservation, and Windows/macOS installer automation.
+- Local Windows toolchain: CMake 4.4.0, Visual Studio Build Tools 2022 17.14, Windows SDK 10.0.26100.0, and Ninja are available. Inno Setup is provisioned by the release workflow rather than installed locally.
+- Windows Release build: `AuroraBroadcastProcessor_All` and `AuroraBroadcastProcessorTests` completed successfully.
+- Automated tests: **PASS** - CTest completed 1/1 tests, including responsive editor, maximize/restore, Control Strip Activity, and Arduino-spectrum snapshot coverage.
+- Host listening tests and VST3 validator checks remain separate manual QA tasks and are not claimed by this build verification.
